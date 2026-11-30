@@ -67,7 +67,35 @@ function Brand() {
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+function Account({ signedIn, authOn }: { signedIn: boolean; authOn: boolean }) {
+  if (signedIn) {
+    return (
+      <form action="/api/auth/logout" method="post">
+        <button type="submit" className="btn rounded-full px-3 py-2 text-sm text-white/80">
+          Sign out
+        </button>
+      </form>
+    );
+  }
+  if (!authOn) return null;
+  return (
+    <Link href="/login" className="rounded-full px-3 py-2 text-sm text-white/80">
+      Sign in
+    </Link>
+  );
+}
+
+export function Shell({
+  children,
+  banner,
+  signedIn,
+  authOn,
+}: {
+  children: ReactNode;
+  banner: string | null;
+  signedIn: boolean;
+  authOn: boolean;
+}) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[240px_minmax(0,1fr)]">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-3 focus:py-2">
@@ -78,6 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mt-6 flex-1">
           <NavLinks />
         </div>
+        <Account signedIn={signedIn} authOn={authOn} />
         <p className="px-3 pb-2 text-xs text-white/50">Omnific Hand</p>
       </aside>
       <div className="min-w-0">
@@ -85,6 +114,19 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link href="/" className="font-display text-xl">
             ProjectHub
           </Link>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {authOn && !signedIn ? (
+              <Link href="/login" className="btn rounded-full border border-line bg-paper px-3 py-2 text-sm">
+                Sign in
+              </Link>
+            ) : null}
+            {signedIn ? (
+              <form action="/api/auth/logout" method="post">
+                <button type="submit" className="btn rounded-full border border-line bg-paper px-3 py-2 text-sm">
+                  Sign out
+                </button>
+              </form>
+            ) : null}
           <Dialog.Root>
             <Dialog.Trigger className="btn rounded-full border border-line bg-paper px-3 py-2 text-sm">
               Menu
@@ -103,8 +145,14 @@ export function Shell({ children }: { children: ReactNode }) {
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
+          </div>
         </header>
         <main id="content" className="mx-auto w-full max-w-[1120px] px-4 py-5 md:px-8 md:py-8">
+          {banner ? (
+            <p role="status" className="mb-4 rounded-2xl border border-line bg-risk-bg px-4 py-3 text-sm">
+              {banner}
+            </p>
+          ) : null}
           {children}
         </main>
       </div>

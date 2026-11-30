@@ -6,6 +6,7 @@ import { TrackerError } from "@/components/tracker-error";
 import { TrendChart } from "@/components/trend-chart";
 import { formatShort, formatWeekday } from "@/lib/dates";
 import { plural } from "@/lib/text";
+import { pageAccess } from "@/lib/access";
 import { getReview } from "@/lib/review";
 
 const CARDS: { key: "onTrack" | "atRisk" | "offTrack"; label: string; className: string; rise: string }[] = [
@@ -16,7 +17,7 @@ const CARDS: { key: "onTrack" | "atRisk" | "offTrack"; label: string; className:
 
 export default async function DashboardPage() {
   try {
-    const review = await getReview();
+    const [review, access] = await Promise.all([getReview(), pageAccess()]);
     const { analysis, narrative } = review;
     const total = Math.max(analysis.projects.length, 1);
     const rows: BoardRow[] = analysis.projects.map((project) => ({
@@ -57,7 +58,7 @@ export default async function DashboardPage() {
               ))}
             </ol>
           </div>
-          <RunReview />
+          <RunReview locked={access.lockMessage} />
         </header>
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PrepareDraft } from "@/components/draft-actions";
 import { StatusPill } from "@/components/status-pill";
 import { TrackerError } from "@/components/tracker-error";
+import { pageAccess } from "@/lib/access";
 import { dayFromReportId, getReview } from "@/lib/review";
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
@@ -10,7 +11,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const day = dayFromReportId(id);
   if (!day) notFound();
   try {
-    const review = await getReview(day);
+    const [review, access] = await Promise.all([getReview(day), pageAccess()]);
     const { analysis, narrative } = review;
     return (
       <div className="space-y-5">
@@ -60,9 +61,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <p className="mt-1 text-sm text-muted">This stays a draft until someone approves it on the automations screen.</p>
           <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-paper p-4 font-sans text-sm">{narrative.digestBody}</pre>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <PrepareDraft channel="slack" />
-            <PrepareDraft channel="email" />
-            <PrepareDraft channel="notion" />
+            <PrepareDraft channel="slack" locked={access.lockMessage} />
+            <PrepareDraft channel="email" locked={access.lockMessage} />
+            <PrepareDraft channel="notion" locked={access.lockMessage} />
           </div>
         </section>
       </div>

@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
-import { todayIso } from "@/lib/dates";
-import { integrationStatus } from "@/lib/status";
+import { jsonError, parseQuery } from "@/lib/http";
+import { noQuery } from "@/lib/schemas";
+import { integrationReport } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
 
-export function GET() {
-  const status = integrationStatus();
-  return NextResponse.json({ ok: true, asOf: todayIso(), ...status });
+export async function GET(request: Request) {
+  const query = parseQuery(request, noQuery);
+  if (!query.ok) return query.response;
+  try {
+    return NextResponse.json(await integrationReport());
+  } catch (error) {
+    return jsonError(error, 500);
+  }
 }

@@ -1,22 +1,28 @@
 import { NextResponse } from "next/server";
-import { jsonError } from "@/lib/http";
+import { requireWrite } from "@/lib/guard";
+import { jsonError, readJson } from "@/lib/http";
+import { recordAudit } from "@/lib/store";
 import { runReview } from "@/lib/review";
-import type { DraftChannel } from "@/lib/types";
+import { runBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const gate = await requireWrite(request);
+  if (!gate.ok) return gate.response;
+  const body = await readJson(request, runBody);
+  if (!body.ok) return body.response;
   try {
-    const body = (await request.json().catch(() => ({}))) as {
-      useAi?: boolean;
-      createDraft?: boolean;
-      channel?: DraftChannel;
-    };
-    const channel: DraftChannel = body.channel === "email" || body.channel === "notion" ? body.channel : "slack";
     const review = await runReview({
-      useAi: body.useAi !== false,
-      createDraft: body.createDraft === true,
-      channel,
+      useAi: body.data.useAi !== false,
+      createDraft: body.data.createDraft === true,
+      channel: body.data.channel ?? "slack",
+    });
+    await recordAudit({
+      actor: gate.actor,
+      action: "review.run",
+      target: review.reportId,
+      detail: review.draft ? "draft created" : "no draft",
     });
     return NextResponse.json({
       reportId: review.reportId,

@@ -1,3 +1,4 @@
+import { fetchWithRetry } from "./outbound";
 import type { Draft, DraftStatus } from "./types";
 
 export interface DeliveryResult {
@@ -6,7 +7,7 @@ export interface DeliveryResult {
 }
 
 async function postJson(url: string, init: RequestInit): Promise<Response> {
-  return fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+  return fetchWithRetry(url, { ...init, retries: 0, timeoutMs: 15_000 });
 }
 
 function mailRaw(from: string, to: string, subject: string, body: string): string {

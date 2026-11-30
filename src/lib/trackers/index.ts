@@ -1,4 +1,5 @@
 import { createSign } from "node:crypto";
+import { fetchWithRetry } from "../outbound";
 import { buildSeedPortfolio } from "../seed";
 import type { IsoDate, Portfolio, TrackerKind } from "../types";
 import { mapAsanaPortfolio, mapSheetRows, type AsanaProjectPayload, type AsanaTaskPayload } from "./map";
@@ -16,10 +17,11 @@ function trackerMode(): TrackerKind | "mock" {
 }
 
 async function asanaGet(url: string, token: string): Promise<{ data: unknown; next?: string }> {
-  const response = await fetch(url, {
+  const response = await fetchWithRetry(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
+    retries: 1,
+    timeoutMs: 20_000,
   });
   if (!response.ok) throw new Error(`Asana returned ${response.status}`);
   const payload = (await response.json()) as { data?: unknown; next_page?: { uri?: string } | null };
@@ -77,14 +79,15 @@ async function googleToken(): Promise<string> {
   const signer = createSign("RSA-SHA256");
   signer.update(`${header}.${claim}`);
   const assertion = `${header}.${claim}.${signer.sign(key).toString("base64url")}`;
-  const response = await fetch("https://oauth2.googleapis.com/token", {
+  const response = await fetchWithRetry("https://oauth2.googleapis.com/token", {
     method: "POST",
+    retries: 1,
+    timeoutMs: 15_000,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion,
     }),
-    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error("Google token exchange failed.");
   const payload = (await response.json()) as { access_token?: string };
@@ -102,7 +105,7 @@ async function loadSheets(asOf: IsoDate): Promise<Portfolio> {
   const headers: Record<string, string> = {};
   if (useKey) url.searchParams.set("key", apiKey as string);
   else headers.Authorization = `Bearer ${await googleToken()}`;
-  const response = await fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) });
+  const response = await fetchWithRetry(url, { headers, cache: "no-store", retries: 1, timeoutMs: 20_000 });
   if (!response.ok) throw new Error(`Google Sheets returned ${response.status}`);
   const payload = (await response.json()) as { values?: string[][] };
   return mapSheetRows(payload.values ?? [], asOf);

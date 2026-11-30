@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
-export function RunReview({ channel = "slack" }: { channel?: "slack" | "email" | "notion" }) {
+export function RunReview({ channel = "slack", locked = null }: { channel?: "slack" | "email" | "notion"; locked?: string | null }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "running" | "ready" | "error">("idle");
   const [note, setNote] = useState("");
@@ -38,9 +38,10 @@ export function RunReview({ channel = "slack" }: { channel?: "slack" | "email" |
 
   return (
     <div className="flex flex-col items-start gap-2 sm:items-end">
-      <Button type="button" onClick={run} disabled={state === "running"} aria-busy={state === "running"}>
+      <Button type="button" onClick={run} disabled={Boolean(locked) || state === "running"} aria-busy={state === "running"}>
         {state === "running" ? "Reviewing the tracker" : "Run daily review"}
       </Button>
+      {locked ? <p className="max-w-sm text-sm text-muted">{locked}</p> : null}
       {note ? (
         <p className={`max-w-sm text-sm ${state === "error" ? "text-off-track" : "text-muted"}`} role="status">
           {note}

@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { isOverdue, statusAsOf } from "@/lib/analysis";
-import { jsonError } from "@/lib/http";
+import { jsonError, parseQuery } from "@/lib/http";
 import { getReview } from "@/lib/review";
+import { taskQuery } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const query = parseQuery(request, taskQuery);
+  if (!query.ok) return query.response;
   try {
-    const filter = new URL(request.url).searchParams.get("filter") ?? "all";
+    const filter = query.data.filter ?? "all";
     const review = await getReview();
     const tasks = review.portfolio.tasks
       .map((task) => {

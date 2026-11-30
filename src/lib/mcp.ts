@@ -133,7 +133,8 @@ export async function handleMcp(body: unknown) {
     }
     if (name === "create_digest_draft") {
       const review = await runReview({ useAi: true, createDraft: true, channel: channel(args.channel) });
-      return result(message.id, text({ draft: review.draft, pending: currentDrafts().filter((draft) => draft.status === "pending").length }));
+      const drafts = await currentDrafts();
+      return result(message.id, text({ draft: review.draft, pending: drafts.filter((draft) => draft.status === "pending").length }));
     }
     return failure(message.id, "Unknown tool.");
   } catch (error) {

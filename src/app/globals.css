@@ -41,6 +41,11 @@ body {
   transition: border-color 160ms ease;
 }
 
+:focus-visible {
+  outline: 2px solid #c6a15a;
+  outline-offset: 2px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

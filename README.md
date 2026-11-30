@@ -30,6 +30,22 @@ flowchart LR
 
 ![The same dashboard on a narrow screen](docs/screenshots/dashboard-mobile.png)
 
+At 390 pixels, before this production pass the dashboard had a live review button and no notice:
+
+![Dashboard before, 390 pixels wide](docs/screenshots/before-390/dashboard.png)
+
+After it, with no environment variables, the demo says it is read only and the review button is off:
+
+![Dashboard after, 390 pixels wide](docs/screenshots/after-390/dashboard.png)
+
+Sign in, once a password is set:
+
+![Sign in at 390 pixels](docs/screenshots/after-390/login-form.png)
+
+Settings after an admin session, including the audit log:
+
+![Settings after sign in, 390 pixels](docs/screenshots/after-390/settings-signed-in.png)
+
 ## Run it
 
 ```bash
@@ -65,10 +81,19 @@ Past days use the same rules. A task counts as done only on or after its complet
 
 ## Environment
 
-All optional. See `.env.example`.
+All optional. With none set, the demo is read only and uses the in memory store. See `.env.example`.
 
 | Variable | Role |
 | --- | --- |
+| `DATABASE_URL` | Postgres connection string. Neon or Supabase free tier. Narratives, drafts, and the audit log survive a restart. |
+| `DATABASE_SSL` | Set to `disable` only for a local database without TLS. |
+| `ADMIN_PASSWORD` | One admin password. Protects writes and the settings and automations screens. |
+| `AUTH_SECRET` | Signs the session cookie. If empty, a digest of `ADMIN_PASSWORD` is used. |
+| `API_KEY` | When set, write routes accept this key or an admin cookie. MCP requires the key. |
+| `CORS_ORIGINS` | Comma separated origins allowed to call the API from another site. Empty means same origin only. |
+| `SENTRY_DSN` | Optional server error reports. A free Sentry project is enough. |
+| `SITE_INDEX` | Set to `no` to keep the site out of search indexes. |
+| `APP_BASE_URL` | Public origin. Used for metadata, the sitemap, and the n8n workflow. |
 | `AI_PROVIDER` | `gemini`, `groq`, `openai`, or `rules`. Empty uses the first key that is set. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini. Default model is `gemini-2.5-flash`. |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq. Default model is `llama-3.3-70b-versatile`. |
@@ -80,7 +105,20 @@ All optional. See `.env.example`.
 | `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_ID` | Used only after a person approves a Slack draft. |
 | `GMAIL_ACCESS_TOKEN`, `GMAIL_TO`, `GMAIL_FROM` | Used only after a person approves an email draft. |
 | `NOTION_TOKEN`, `NOTION_PARENT_PAGE_ID` | Used only after a person approves a Notion draft. |
-| `APP_BASE_URL` | For the n8n workflow, not for the app. |
+
+## Production checklist
+
+Use free tiers only. None of these accounts need a card if you stay on the free plan.
+
+1. Deploy the Next.js app (Vercel hobby, or any host that runs Node 20). Set `APP_BASE_URL` to the public https origin.
+2. Create a free Postgres database on [Neon](https://neon.tech) or [Supabase](https://supabase.com). Put the connection string in `DATABASE_URL`. Run `npm run db:migrate` and `npm run db:seed`. Health should report storage `live`.
+3. Set `ADMIN_PASSWORD` and, preferably, a long random `AUTH_SECRET`. Sign in at `/login`. Settings and automations then require that session.
+4. Set `API_KEY` before exposing write routes or MCP to n8n or another server. Put the same value in n8n as `API_KEY`.
+5. Set `CORS_ORIGINS` only if a browser on another origin must call the API. Leave it empty for same origin use.
+6. Optional: a free Gemini or Groq key for narratives, a free Sentry project for `SENTRY_DSN`, and `SITE_INDEX=no` if the host should not be indexed.
+7. Confirm `GET /api/health` and that `npm run audit`, lint, typecheck, test, and build are green. The demo still runs if you skip every variable.
+
+`GET /api/health` reports each integration as `live`, `demo`, `off`, or `error`. It never includes secret values.
 
 ### Sheet columns
 
@@ -94,11 +132,11 @@ Status is `todo`, `in progress`, `blocked`, or `done`. Dates are `YYYY-MM-DD`. `
 
 ## API
 
-`GET /api` lists the routes. The main ones:
+`GET /api` lists the routes. Reads stay open so the portfolio can be browsed. Writes return 403 until `ADMIN_PASSWORD` or `API_KEY` is set. With a password, browser writes need the signed httpOnly session. With an API key, send `Authorization: Bearer` or `x-api-key`. MCP requires the key when it is set. The main routes:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/health` | App and which integrations are configured |
+| GET | `/api/health` | Which integrations are live and which are still the demo |
 | GET | `/api/projects` | Scores for the portfolio |
 | GET | `/api/projects/:id` | One project, reasons, and tasks |
 | GET | `/api/tasks?filter=overdue` | `overdue`, `blocked`, `open`, or all |
@@ -123,7 +161,7 @@ Tools: `list_projects`, `get_project_health`, `list_bottlenecks`, `run_daily_rev
 
 ## n8n
 
-Import [`n8n/workflow.json`](n8n/workflow.json). It runs every morning at 08:00, and it also listens on a webhook. Both paths call `POST /api/analysis/run` with a Slack draft request. Set `APP_BASE_URL`. The workflow does not talk to Slack.
+Import [`n8n/workflow.json`](n8n/workflow.json). It runs every morning at 08:00, and it also listens on a webhook. Both paths call `POST /api/analysis/run` with a Slack draft request and send `x-api-key` from the n8n `API_KEY` variable. Set `APP_BASE_URL`. The workflow does not talk to Slack. If the app has no `API_KEY` and no admin password, that call is refused because the demo is read only.
 
 ## Case study
 
