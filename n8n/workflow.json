@@ -1,0 +1,96 @@
+{
+  "name": "Daily project health review",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "b1a1c6a0-7e11-4a1a-9c11-health-schedule",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 280]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "project-health",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "b1a1c6a0-7e11-4a1a-9c11-health-webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 500],
+      "webhookId": "project-health-review"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL}}/api/analysis/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ createDraft: true, channel: 'slack', useAi: true }) }}",
+        "options": {}
+      },
+      "id": "b1a1c6a0-7e11-4a1a-9c11-health-http",
+      "name": "Run health review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [560, 380]
+    },
+    {
+      "parameters": {
+        "content": "## Daily project health\n\nSet APP_BASE_URL to the ProjectHub origin, with no trailing slash.\n\nThis calls the review endpoint and asks for a Slack draft.\nIt does not post to Slack. A person approves the draft in ProjectHub.\n\nThe schedule fires every day at 08:00 in the n8n timezone. The webhook accepts a manual run.",
+        "height": 220,
+        "width": 360
+      },
+      "id": "b1a1c6a0-7e11-4a1a-9c11-health-note",
+      "name": "How to use",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [240, 40]
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Run health review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run health review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
