@@ -65,8 +65,8 @@ describe("drafts never send themselves", () => {
   });
 
   it("discards without sending", async () => {
-    const draft = createDraft({ channel: "email", subject: "Health", body: "Body", reportId: "20261130" });
-    const discarded = discardDraftById(draft.id);
+    const draft = await createDraft({ channel: "email", subject: "Health", body: "Body", reportId: "20261130" });
+    const discarded = await discardDraftById(draft.id);
     expect(discarded.status).toBe("discarded");
     expect(discarded.resultNote).toMatch(/Nothing was sent/);
   });

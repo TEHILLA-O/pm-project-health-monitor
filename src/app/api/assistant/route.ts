@@ -1,19 +1,32 @@
 import { NextResponse } from "next/server";
-import { writeAnswer } from "@/lib/ai";
+import { selectedProvider, writeAnswer } from "@/lib/ai";
 import { answerFromRules } from "@/lib/assistant";
-import { jsonError } from "@/lib/http";
+import { requireWrite } from "@/lib/guard";
+import { jsonError, readJson } from "@/lib/http";
 import { getReview } from "@/lib/review";
+import { assistantBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const body = await readJson(request, assistantBody);
+  if (!body.ok) return body.response;
   try {
-    const body = (await request.json().catch(() => ({}))) as { question?: string };
-    const question = (body.question ?? "").trim();
-    if (question.length < 2) return jsonError(new Error("Ask a question about the portfolio."));
     const review = await getReview();
-    const rules = answerFromRules(question, review.analysis);
-    const answer = await writeAnswer(question, review.analysis, rules);
+    const rules = answerFromRules(body.data.question, review.analysis);
+    const provider = selectedProvider();
+    if (provider === "rules") {
+      return NextResponse.json({ ...rules, source: "rules" });
+    }
+    const gate = await requireWrite(request);
+    if (!gate.ok) {
+      return NextResponse.json({
+        ...rules,
+        source: "rules",
+        note: "Live model answers need an admin session. This reply used the rules.",
+      });
+    }
+    const answer = await writeAnswer(body.data.question, review.analysis, rules);
     return NextResponse.json(answer);
   } catch (error) {
     return jsonError(error, 502);

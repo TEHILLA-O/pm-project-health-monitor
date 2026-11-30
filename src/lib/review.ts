@@ -22,7 +22,7 @@ async function compose(asOf: IsoDate, preferStored: boolean): Promise<ReviewSnap
   const loaded = await loadPortfolio(asOf);
   const analysis = analyzePortfolio(loaded.portfolio, asOf, loaded.tracker);
   const id = toReportId(asOf);
-  const stored = preferStored ? readNarrative(id) : undefined;
+  const stored = preferStored ? await readNarrative(id) : undefined;
   const narrative = stored?.narrative ?? buildNarrative(analysis);
   return {
     analysis,
@@ -42,13 +42,14 @@ export async function getReview(asOf = todayIso()): Promise<ReviewSnapshot> {
 
 export async function listReports(asOf = todayIso()) {
   const loaded = await loadPortfolio(asOf);
-  return Array.from({ length: 14 }, (_, index) => {
+  const reports = [];
+  for (let index = 0; index < 14; index += 1) {
     const day = addDays(asOf, -index);
     const analysis = analyzePortfolio(loaded.portfolio, day, loaded.tracker);
     const id = toReportId(day);
-    const stored = readNarrative(id);
+    const stored = await readNarrative(id);
     const narrative = stored?.narrative ?? buildNarrative(analysis);
-    return {
+    reports.push({
       reportId: id,
       asOf: day,
       asOfLabel: formatLabel(day),
@@ -60,8 +61,9 @@ export async function listReports(asOf = todayIso()) {
       headline: narrative.headline,
       source: stored?.source ?? "rules",
       tracker: loaded.tracker,
-    };
-  });
+    });
+  }
+  return reports;
 }
 
 export function dayFromReportId(id: string, asOf = todayIso()): IsoDate | null {
@@ -83,11 +85,11 @@ export async function runReview(options: {
   const analysis = analyzePortfolio(loaded.portfolio, asOf, loaded.tracker);
   const written = await writeNarrative(analysis, options.useAi !== false);
   const id = toReportId(asOf);
-  saveNarrative(id, { narrative: written.narrative, source: written.source, note: written.note });
+  await saveNarrative(id, { narrative: written.narrative, source: written.source, note: written.note });
   let draft: Draft | undefined;
   if (options.createDraft) {
     const channel = options.channel ?? "slack";
-    draft = createDraft({
+    draft = await createDraft({
       channel,
       subject: written.narrative.digestSubject,
       body: written.narrative.digestBody,
@@ -108,42 +110,42 @@ export async function runReview(options: {
 }
 
 export async function approveDraftById(id: string): Promise<Draft> {
-  const draft = getDraft(id);
+  const draft = await getDraft(id);
   if (!draft) throw new Error("Draft not found.");
   if (draft.status !== "pending") throw new Error("This draft is no longer waiting for approval.");
   try {
     const result = await deliver(draft);
     return (
-      updateDraft(id, {
+      (await updateDraft(id, {
         status: result.status,
         resultNote: result.note,
         resolvedAt: new Date().toISOString(),
-      }) ?? draft
+      })) ?? draft
     );
   } catch {
     return (
-      updateDraft(id, {
+      (await updateDraft(id, {
         status: "failed",
         resultNote: "Delivery failed before the message left ProjectHub.",
         resolvedAt: new Date().toISOString(),
-      }) ?? draft
+      })) ?? draft
     );
   }
 }
 
-export function discardDraftById(id: string): Draft {
-  const existing = getDraft(id);
+export async function discardDraftById(id: string): Promise<Draft> {
+  const existing = await getDraft(id);
   if (!existing) throw new Error("Draft not found.");
   if (existing.status !== "pending") throw new Error("This draft is no longer waiting for approval.");
   return (
-    updateDraft(id, {
+    (await updateDraft(id, {
       status: "discarded",
       resultNote: "Discarded. Nothing was sent.",
       resolvedAt: new Date().toISOString(),
-    }) ?? existing
+    })) ?? existing
   );
 }
 
-export function currentDrafts() {
+export async function currentDrafts() {
   return listDrafts();
 }

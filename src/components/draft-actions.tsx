@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CHANNEL_LABEL } from "@/lib/labels";
 import type { Draft, DraftChannel } from "@/lib/types";
 
-export function DraftList({ drafts }: { drafts: Draft[] }) {
+export function DraftList({ drafts, locked = null }: { drafts: Draft[]; locked?: string | null }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -45,12 +45,13 @@ export function DraftList({ drafts }: { drafts: Draft[] }) {
           {draft.resultNote ? <p className="mt-3 text-sm text-muted">{draft.resultNote}</p> : null}
           {draft.status === "pending" ? (
             <div className="mt-3 flex gap-2">
-              <Button type="button" disabled={pendingId === draft.id} onClick={() => act(draft.id, "approve")}>
+              <Button type="button" disabled={Boolean(locked) || pendingId === draft.id} onClick={() => act(draft.id, "approve")}>
                 Approve
               </Button>
-              <Button type="button" tone="quiet" disabled={pendingId === draft.id} onClick={() => act(draft.id, "discard")}>
+              <Button type="button" tone="quiet" disabled={Boolean(locked) || pendingId === draft.id} onClick={() => act(draft.id, "discard")}>
                 Discard
               </Button>
+              {locked ? <p className="self-center text-sm text-muted">{locked}</p> : null}
             </div>
           ) : null}
         </article>
@@ -64,7 +65,7 @@ export function DraftList({ drafts }: { drafts: Draft[] }) {
   );
 }
 
-export function PrepareDraft({ channel }: { channel: DraftChannel }) {
+export function PrepareDraft({ channel, locked = null }: { channel: DraftChannel; locked?: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -91,9 +92,10 @@ export function PrepareDraft({ channel }: { channel: DraftChannel }) {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button type="button" tone="quiet" disabled={busy} onClick={create}>
+      <Button type="button" tone="quiet" disabled={Boolean(locked) || busy} onClick={create}>
         {busy ? "Preparing" : `Prepare ${CHANNEL_LABEL[channel]} draft`}
       </Button>
+      {locked ? <p className="text-sm text-muted">{locked}</p> : null}
       {note ? <p className="text-sm text-muted">{note}</p> : null}
     </div>
   );

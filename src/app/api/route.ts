@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { parseQuery } from "@/lib/http";
+import { noQuery } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
 const endpoints = [
-  { method: "GET", path: "/api/health", purpose: "App and integration status" },
+  { method: "GET", path: "/api/health", purpose: "Which integrations are live and which are still the demo" },
   { method: "GET", path: "/api/projects", purpose: "Portfolio with health scores" },
   { method: "GET", path: "/api/projects/:id", purpose: "One project, its reasons, and its tasks" },
   { method: "GET", path: "/api/tasks", purpose: "Tasks. Optional filter: overdue, blocked, open" },
@@ -20,9 +22,13 @@ const endpoints = [
   { method: "POST", path: "/api/assistant", purpose: "Ask a question about the current portfolio" },
   { method: "GET", path: "/api/providers", purpose: "Which optional integrations have credentials" },
   { method: "POST", path: "/api/mcp", purpose: "Stateless MCP endpoint for the same actions" },
+  { method: "POST", path: "/api/auth/login", purpose: "Sign in with the admin password" },
+  { method: "POST", path: "/api/auth/logout", purpose: "End the admin session" },
 ];
 
-export function GET() {
+export function GET(request: Request) {
+  const query = parseQuery(request, noQuery);
+  if (!query.ok) return query.response;
   return NextResponse.json({
     name: "ProjectHub",
     workflow: ["Project tracker", "AI analysis", "Risk detection", "Daily health report"],

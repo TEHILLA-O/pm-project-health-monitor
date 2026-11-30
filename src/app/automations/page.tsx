@@ -1,9 +1,10 @@
 import { DraftList } from "@/components/draft-actions";
 import { RunReview } from "@/components/run-review";
+import { pageAccess } from "@/lib/access";
 import { currentDrafts } from "@/lib/review";
 
-export default function AutomationsPage() {
-  const drafts = currentDrafts();
+export default async function AutomationsPage() {
+  const [drafts, access] = await Promise.all([currentDrafts(), pageAccess()]);
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -13,13 +14,13 @@ export default function AutomationsPage() {
             The review can run every morning. Messages stay as drafts until you approve them. Nothing is sent on its own.
           </p>
         </div>
-        <RunReview />
+        <RunReview locked={access.lockMessage} />
       </header>
 
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="font-display text-2xl">Drafts</h2>
         <div className="mt-4">
-          <DraftList drafts={drafts} />
+          <DraftList drafts={drafts} locked={access.lockMessage} />
         </div>
       </section>
 

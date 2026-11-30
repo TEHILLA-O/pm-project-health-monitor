@@ -1,3 +1,4 @@
+import { fetchWithRetry } from "./outbound";
 import { buildNarrative, narrativeFromModel } from "./narrative";
 import { soften } from "./text";
 import type { Analysis, Narrative, NarrativeSource } from "./types";
@@ -83,15 +84,15 @@ function narrativePrompt(analysis: Analysis): string {
 }
 
 async function complete(provider: NarrativeSource, prompt: string): Promise<string> {
-  const controller = AbortSignal.timeout(20_000);
   if (provider === "gemini") {
     const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-    const response = await fetch(
+    const response = await fetchWithRetry(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
         method: "POST",
+        retries: 1,
+        timeoutMs: 20_000,
         headers: { "Content-Type": "application/json" },
-        signal: controller,
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
@@ -108,13 +109,14 @@ async function complete(provider: NarrativeSource, prompt: string): Promise<stri
   const key = provider === "groq" ? process.env.GROQ_API_KEY : process.env.OPENAI_API_KEY;
   const model = provider === "groq" ? process.env.GROQ_MODEL || "llama-3.3-70b-versatile" : process.env.OPENAI_MODEL || "gpt-4o-mini";
   const url = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
-  const response = await fetch(url, {
+  const response = await fetchWithRetry(url, {
     method: "POST",
+    retries: 1,
+    timeoutMs: 20_000,
     headers: {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
-    signal: controller,
     body: JSON.stringify({
       model,
       temperature: 0.2,

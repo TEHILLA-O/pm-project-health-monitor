@@ -1,6 +1,12 @@
+import { pageAccess } from "@/lib/access";
+import { listAudit } from "@/lib/store";
 import { integrationStatus } from "@/lib/status";
 
 const ROWS: { key: keyof ReturnType<typeof integrationStatus>; label: string; detail: string }[] = [
+  { key: "database", label: "Postgres", detail: "DATABASE_URL" },
+  { key: "auth", label: "Admin sign in", detail: "ADMIN_PASSWORD" },
+  { key: "apiKey", label: "API key", detail: "API_KEY" },
+  { key: "sentry", label: "Sentry", detail: "SENTRY_DSN" },
   { key: "gemini", label: "Gemini", detail: "GEMINI_API_KEY" },
   { key: "groq", label: "Groq", detail: "GROQ_API_KEY" },
   { key: "openai", label: "OpenAI", detail: "OPENAI_API_KEY" },
@@ -12,8 +18,10 @@ const ROWS: { key: keyof ReturnType<typeof integrationStatus>; label: string; de
   { key: "notion", label: "Notion", detail: "NOTION_TOKEN and NOTION_PARENT_PAGE_ID" },
 ];
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
   const status = integrationStatus();
+  const access = await pageAccess();
+  const audits = await listAudit(8);
   return (
     <div className="space-y-5">
       <header>
@@ -23,7 +31,16 @@ export default function SettingsPage() {
         </p>
       </header>
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
-        <p className="text-sm text-muted">Tracker mode</p>
+        <p className="text-sm text-muted">Persistence</p>
+        <p className="mt-1 font-medium">{access.persistence === "postgres" ? "Postgres" : "Demo store"}</p>
+        <p className="mt-2 text-sm text-muted">
+          {access.persistence === "postgres"
+            ? "Narratives, drafts, and the audit log stay after a restart."
+            : "Nothing is saved in this demo. A restart clears narratives, drafts, and the audit log."}
+        </p>
+        <p className="mt-4 text-sm text-muted">Access</p>
+        <p className="mt-1 font-medium">{access.signedIn ? "Signed in as admin" : access.authOn ? "Sign in is on" : "This demo is read only"}</p>
+        <p className="mt-4 text-sm text-muted">Tracker mode</p>
         <p className="mt-1 font-medium">{status.tracker === "mock" ? "Demo tracker" : status.tracker === "asana" ? "Asana" : "Google Sheets"}</p>
         <p className="mt-4 text-sm text-muted">Narrative writer</p>
         <p className="mt-1 font-medium">
@@ -44,6 +61,25 @@ export default function SettingsPage() {
           );
         })}
       </ul>
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+        <h2 className="font-display text-2xl">Recent sensitive actions</h2>
+        {audits.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">No sensitive actions yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {audits.map((event) => (
+              <li key={event.id} className="py-2">
+                <p className="font-medium">{event.action}</p>
+                <p className="text-muted">
+                  {event.actor}
+                  {event.target ? ` · ${event.target}` : ""}
+                  {event.detail ? ` · ${event.detail}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section className="rounded-card border border-line bg-surface p-5 text-sm text-muted shadow-card">
         <p>Set TRACKER to asana or sheets when you want a live tracker. The demo is the default.</p>
         <p className="mt-2">AI_PROVIDER can be gemini, groq, openai, or rules. The first configured key is used when this is left empty.</p>

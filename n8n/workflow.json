@@ -40,6 +40,15 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ createDraft: true, channel: 'slack', useAi: true }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.API_KEY }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "b1a1c6a0-7e11-4a1a-9c11-health-http",
@@ -50,7 +59,7 @@
     },
     {
       "parameters": {
-        "content": "## Daily project health\n\nSet APP_BASE_URL to the ProjectHub origin, with no trailing slash.\n\nThis calls the review endpoint and asks for a Slack draft.\nIt does not post to Slack. A person approves the draft in ProjectHub.\n\nThe schedule fires every day at 08:00 in the n8n timezone. The webhook accepts a manual run.",
+        "content": "## Daily project health\n\nSet APP_BASE_URL to the ProjectHub origin, with no trailing slash.\nSet API_KEY to the same value as the app when the app expects a key.\n\nThis calls the review endpoint and asks for a Slack draft.\nIt does not post to Slack. A person approves the draft in ProjectHub.\n\nThe schedule fires every day at 08:00 in the n8n timezone. The webhook accepts a manual run.",
         "height": 220,
         "width": 360
       },
