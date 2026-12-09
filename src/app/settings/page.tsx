@@ -32,14 +32,14 @@ export default async function SettingsPage() {
       </header>
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <p className="text-sm text-muted">Persistence</p>
-        <p className="mt-1 font-medium">{access.persistence === "postgres" ? "Postgres" : "Demo store"}</p>
+        <p className="mt-1 font-medium">{access.persistence === "postgres" ? "Postgres" : "Memory store"}</p>
         <p className="mt-2 text-sm text-muted">
           {access.persistence === "postgres"
             ? "Narratives, drafts, and the audit log stay after a restart."
-            : "Nothing is saved in this demo. A restart clears narratives, drafts, and the audit log."}
+            : "Nothing is saved here. A restart clears narratives, drafts, and the audit log."}
         </p>
         <p className="mt-4 text-sm text-muted">Access</p>
-        <p className="mt-1 font-medium">{access.signedIn ? "Signed in as admin" : access.authOn ? "Sign in is on" : "This demo is read only"}</p>
+        <p className="mt-1 font-medium">{access.signedIn ? "Signed in as admin" : access.authOn ? "Sign in is on" : "This site is read only"}</p>
         <p className="mt-4 text-sm text-muted">Tracker mode</p>
         <p className="mt-1 font-medium">{status.tracker === "mock" ? "Demo tracker" : status.tracker === "asana" ? "Asana" : "Google Sheets"}</p>
         <p className="mt-4 text-sm text-muted">Narrative writer</p>
@@ -81,7 +81,7 @@ export default async function SettingsPage() {
         )}
       </section>
       <section className="rounded-card border border-line bg-surface p-5 text-sm text-muted shadow-card">
-        <p>Set TRACKER to asana or sheets when you want a live tracker. The demo is the default.</p>
+        <p>Set TRACKER to asana or sheets when you want a live tracker. The sample studio is the default.</p>
         <p className="mt-2">AI_PROVIDER can be gemini, groq, openai, or rules. The first configured key is used when this is left empty.</p>
       </section>
     </div>

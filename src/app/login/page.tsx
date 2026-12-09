@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </header>
       {!authConfigured() ? (
         <section className="rounded-card border border-line bg-surface p-5 shadow-card">
-          <p>This demo is read only.</p>
+          <p>This site is read only.</p>
           <p className="mt-2 text-sm text-muted">Sign in stays off until an admin password is set on the server. Scores and reports remain available.</p>
           <Link href="/" className="btn mt-4 inline-flex rounded-full bg-navy px-4 py-2 text-sm text-white">
             Back to the dashboard

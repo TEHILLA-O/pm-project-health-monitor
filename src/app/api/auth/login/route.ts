@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const destination = safeNextPath(body.next);
   if (!authConfigured()) {
     if (body.form) return NextResponse.redirect(new URL("/login", requestOrigin(request)), 303);
-    return jsonError(new Error("This demo is read only."), 403);
+    return jsonError(new Error("This site is read only."), 403);
   }
   const ok = await passwordMatches(body.password);
   if (!ok) {

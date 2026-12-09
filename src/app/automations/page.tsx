@@ -28,7 +28,7 @@ export default async function AutomationsPage() {
         <h2 className="font-display text-2xl">Daily schedule</h2>
         <ol className="mt-4 space-y-3 text-sm">
           <li>1. A clock or a webhook starts the run.</li>
-          <li>2. ProjectHub reads Asana, Google Sheets, or the demo tracker.</li>
+          <li>2. ProjectHub reads Asana, Google Sheets, or the sample tracker.</li>
           <li>3. The rules score every project. A model writes the narrative when a key is set.</li>
           <li>4. A Slack, email, or Notion draft is saved here.</li>
           <li>5. A person approves it. Only then does a configured channel receive it.</li>

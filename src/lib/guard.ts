@@ -20,7 +20,7 @@ export async function requireWrite(
   if (apiKeyConfigured() || authConfigured()) {
     return { ok: false, response: jsonError(new Error("Sign in to change anything."), 401) };
   }
-  return { ok: false, response: jsonError(new Error("This demo is read only."), 403) };
+  return { ok: false, response: jsonError(new Error("This site is read only."), 403) };
 }
 
 export async function hasAdminSession(request: Request): Promise<boolean> {
