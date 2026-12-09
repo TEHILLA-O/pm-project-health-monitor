@@ -39,7 +39,7 @@ describe("auth", () => {
     if (!open.ok) {
       expect(open.response.status).toBe(403);
       const body = (await open.response.json()) as { error: string; stack?: string };
-      expect(body.error).toBe("This demo is read only.");
+      expect(body.error).toBe("This site is read only.");
       expect(body.stack).toBeUndefined();
     }
 
@@ -117,7 +117,7 @@ describe("validation", () => {
 });
 
 describe("storage", () => {
-  it("round trips a narrative, a draft, and an audit row in the demo store", async () => {
+  it("round trips a narrative, a draft, and an audit row in the memory store", async () => {
     const analysis = analyzePortfolio(buildSeedPortfolio("2026-11-30"), "2026-11-30");
     const narrative = buildNarrative(analysis);
     await saveNarrative("20261130", { narrative, source: "rules", note: "demo" });

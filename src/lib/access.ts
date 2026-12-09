@@ -17,12 +17,12 @@ export async function pageAccess(): Promise<PageAccess> {
   const authOn = authConfigured();
   const signedIn = Boolean(session);
   const canWrite = signedIn;
-  const lockMessage = canWrite ? null : authOn ? "Sign in to run a review or approve a draft." : "This demo is read only.";
+  const lockMessage = canWrite ? null : authOn ? "Sign in to run a review or approve a draft." : "This site is read only.";
   const banner = signedIn
     ? null
     : authOn
       ? "Sign in to run a review or approve a draft."
-      : "This demo is read only. You can browse scores, reports, and the assistant. Reviews and draft approval stay off until an admin password is set.";
+      : "This site is read only. You can browse scores, reports, and the assistant. Reviews and draft approval stay off until an admin password is set.";
   return {
     signedIn,
     authOn,
